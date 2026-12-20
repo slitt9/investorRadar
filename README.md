@@ -91,3 +91,16 @@ Set `NEXT_PUBLIC_API_BASE_URL` if the API is not on `http://localhost:5000`.
 - **Screener fundamentals:** SEC company facts where possible; Yahoo metadata as fallback for sector/industry and gaps
 
 Use a descriptive `User-Agent` when calling `sec.gov` (already set in the backend).
+
+## IV Walls (paper research)
+
+Open **IV Walls** in the sidebar (or `/iv-walls`). The feature uses the existing Flask backend and yfinance, with no new dependencies or paid data feed. Select SPY, SPX, QQQ, NDX, ES or NQ. The API route `/api/iv-walls/<symbol>` supplies completed daily prices and matching VIX/VXN closes. Timestamped provider prices may be delayed, unavailable or stale; use the manual reference, broker IV and HV inputs when needed. For futures, the provider's daily close can differ from the 16:00 ET reference; provide the actual futures quote at the cash close manually. The volatility-index proxy is a 30-day measure, not intraday contract-specific IV.
+
+- 20-day daily sample standard deviation of simple returns; 21 completed prices required, annualized with √252.
+- IV move = reference × annual IV / √252; HV move = reference × daily return sample stdev. Reaction zones span the smaller and larger moves from the reference.
+- Calibrated walls = reference ± multiplier × mean(IV move, HV move). Default multiplier 1.645 is a hypothesis, not guaranteed coverage.
+- Historical test uses each preceding session's price, proxy IV and trailing 20 returns; no future information enters the wall. Reports close coverage, intraday breaches and zone touches separately. Missing same-date IV observations are excluded, not backfilled.
+- Supply/demand confluence, distance from spot, manual chart confirmations and underlying-point planned/realized R support paper testing. Journal is stored in the browser and can be exported as CSV. No order execution or automated trade signals.
+
+Run the pure math tests with `node --experimental-strip-types --test frontend/src/features/iv-walls/model.test.mjs` (Node 22.7+). Run backend fixture tests from `backend` with `python -m unittest test_iv_walls`.
+

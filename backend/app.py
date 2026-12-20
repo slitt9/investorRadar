@@ -19,6 +19,7 @@ from metrics import (
     get_sector_performance,
     get_news,
 )
+from iv_walls import get_iv_snapshot
 from db import get_db
 from refresh_quotes import refresh_quotes
 from screener_db import get_screener_results
@@ -48,6 +49,19 @@ def _search_public_tickers(query, *, limit=600):
         {"ticker": row["ticker"], "company_name": row["company_name"]}
         for row in results
     ]
+
+
+@app.route("/api/iv-walls/<symbol>")
+def iv_walls(symbol):
+    """Completed-session prices and past volatility-index closes for range research."""
+    try:
+        data = get_iv_snapshot(symbol.upper())
+    except ValueError:
+        return jsonify({"error": "Unsupported symbol"}), 400
+    except Exception:
+        app.logger.exception("Unable to retrieve IV wall snapshot")
+        return jsonify({"error": "Market data unavailable; use manual inputs"}), 503
+    return jsonify(data)
 
 
 @app.route("/api/quote/<ticker>")
@@ -284,3 +298,4 @@ if __name__ == "__main__":
     if sys.platform == "win32":
         use_reloader = os.environ.get("FLASK_USE_RELOADER", "").lower() in ("1", "true", "yes")
     app.run(host="0.0.0.0", debug=True, port=port, use_reloader=use_reloader)
+
